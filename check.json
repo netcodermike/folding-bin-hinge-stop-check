@@ -1,0 +1,13 @@
+{
+  "command": [
+    "dotnet",
+    "bin/Release/net8.0/App.dll"
+  ],
+  "sample": "sample.tsv",
+  "invalid": "invalid.tsv",
+  "expected": "Feasible chain | Start angle: 0 degrees\npanel\treachable_prefix\tfeasible_whole_chain\nFront\t-20 to 30\t15 to 30\nSide\t-10 to 50\t40 to 50\nLid\t40 to 45\t40 to 45\n",
+  "setup": "dotnet",
+  "arguments": [
+    "0"
+  ]
+}

@@ -1,0 +1,4 @@
+panel	change_low	change_high	stop_low	stop_high
+Front	-20	30	-60	45
+Side	10	25	-15	50
+Lid	-15	0	40	45
