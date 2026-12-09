@@ -36,7 +36,7 @@ let load path =
             invalidArg "row" (sprintf "Row %d requires a unique panel name and four angle limits." (index + 2))
         { Name = fields[0].Trim(); Change = limits fields[1] fields[2]; Stop = limits fields[3] fields[4] })
 
-let solve start (panels: Panel array) =
+let solve start target (panels: Panel array) =
     let forward = ResizeArray<Interval>()
     forward.Add({ Lower = start; Upper = start })
     let mutable firstBlocked = None
@@ -50,16 +50,25 @@ let solve start (panels: Panel array) =
             | None -> firstBlocked <- Some panel.Name
 
     match firstBlocked with
-    | Some name -> Error name
+    | Some name -> Error (sprintf "First unreachable panel: %s" name)
     | None ->
         let feasible = forward.ToArray()
-        for index in [panels.Length - 1 .. -1 .. 0] do
-            let change = panels[index].Change
-            let next = feasible[index + 1]
-            let admissibleBefore = { Lower = next.Lower - change.Upper
-                                     Upper = next.Upper - change.Lower }
-            feasible[index] <- overlap feasible[index] admissibleBefore |> Option.get
-        Ok (forward.ToArray(), feasible)
+        let last = feasible[panels.Length]
+        let terminal =
+            match target with
+            | Some angle -> overlap last { Lower = angle; Upper = angle }
+            | None -> Some last
+        match terminal with
+        | None -> Error (sprintf "Final target %s degrees is unreachable." ((Option.get target).ToString(culture)))
+        | Some interval ->
+            feasible[panels.Length] <- interval
+            for index in [panels.Length - 1 .. -1 .. 0] do
+                let change = panels[index].Change
+                let next = feasible[index + 1]
+                let admissibleBefore = { Lower = next.Lower - change.Upper
+                                         Upper = next.Upper - change.Lower }
+                feasible[index] <- overlap feasible[index] admissibleBefore |> Option.get
+            Ok (forward.ToArray(), feasible)
 
 let printInterval interval =
     sprintf "%s to %s" (interval.Lower.ToString("0.############################", culture))
@@ -68,18 +77,23 @@ let printInterval interval =
 [<EntryPoint>]
 let main args =
     try
-        if args.Length <> 2 then
-            invalidArg "args" "Usage: dotnet App.dll panels.tsv start-angle"
+        if args.Length < 2 || args.Length > 3 then
+            invalidArg "args" "Usage: dotnet App.dll panels.tsv start-angle [target-angle]"
         let start = degrees args[1]
+        let target = if args.Length = 3 then Some (degrees args[2]) else None
         let panels = load args[0]
-        match solve start panels with
-        | Error panel -> printfn "No feasible chain. First unreachable panel: %s" panel
+        match solve start target panels with
+        | Error reason -> printfn "No feasible chain. %s" reason
         | Ok (forward, feasible) ->
-            printfn "Feasible chain | Start angle: %s degrees" (start.ToString(culture))
+            printf "Feasible chain | Start angle: %s degrees" (start.ToString(culture))
+            match target with
+            | Some angle -> printfn " | Target angle: %s degrees" (angle.ToString(culture))
+            | None -> printfn ""
             printfn "panel\treachable_prefix\tfeasible_whole_chain"
             panels |> Array.iteri (fun index panel ->
                 printfn "%s\t%s\t%s" panel.Name (printInterval forward[index + 1]) (printInterval feasible[index + 1]))
         0
     with
     | :? IOException as error -> eprintfn "%s" error.Message; 2
+    | :? UnauthorizedAccessException as error -> eprintfn "%s" error.Message; 2
     | :? ArgumentException as error -> eprintfn "%s" error.Message; 2

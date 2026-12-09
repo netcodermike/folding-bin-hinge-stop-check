@@ -13,6 +13,8 @@ dotnet build --configuration Release --nologo
 dotnet bin/Release/net8.0/App.dll sample.tsv 0
 ```
 
-List panels in linked order. Change limits are relative to the preceding panel. Stop limits are absolute. The last command argument is the starting orientation. Angles are unwrapped decimal degrees. The first interval on each row accounts for the panels through that row. The second accounts for the entire sequence, including later stops. The bundled blocked example shows how an infeasible chain is reported.
+List panels in linked order. Change limits are relative to the preceding panel. Stop limits are absolute. The second command argument is the starting orientation. Angles are unwrapped decimal degrees. The first interval on each row accounts for the panels through that row. The second accounts for the entire sequence, including later stops. The bundled blocked example shows how an infeasible chain is reported.
 
-Run `python check.py` with Python 3.11 or newer to verify the sample and invalid-input behavior.
+Pass an optional third argument to check a target angle for the final panel. For example, `dotnet bin/Release/net8.0/App.dll sample.tsv 0 42` shows which angles at each earlier panel can reach 42° at the lid.
+
+Run `python check.py` with Python 3.11 or newer to verify the sample, input errors, and reachable and unreachable targets.
